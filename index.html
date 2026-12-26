@@ -13,20 +13,54 @@
             touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
-        .tap-btn:active {
+        .tap-btn:active:not(:disabled) {
             transform: scale(0.96);
+        }
+        .locked-area {
+            opacity: 0.45;
+            pointer-events: none;
+            filter: grayscale(0.4);
         }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col justify-between p-4 md:p-6">
+
+    <!-- Location Setup / Lock Banner -->
+    <div id="location-banner" class="max-w-5xl w-full mx-auto mb-4 hidden">
+        <!-- Setup Card (Shown only once before home is saved) -->
+        <div id="setup-card" class="hidden bg-indigo-600 text-white p-5 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold">First-Time Setup: Set Home Location</h2>
+                <p class="text-indigo-100 text-sm mt-0.5">Save this spot in the database so milk entries can only be logged from home.</p>
+            </div>
+            <button onclick="saveHomeLocation()" id="set-home-btn" class="tap-btn bg-white text-indigo-700 font-extrabold px-6 py-3 rounded-xl shadow-sm whitespace-nowrap">
+                Set This Location as Home
+            </button>
+        </div>
+
+        <!-- Out-of-Range / GPS Error Card -->
+        <div id="locked-card" class="hidden bg-rose-50 border border-rose-200 text-rose-900 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg shrink-0">!</div>
+                <div>
+                    <h2 class="font-bold text-sm md:text-base" id="lock-title">Location Locked</h2>
+                    <p class="text-xs md:text-sm text-rose-700" id="lock-desc">Verifying your distance from home...</p>
+                </div>
+            </div>
+            <button onclick="verifyLocation()" class="tap-btn bg-rose-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap">
+                Retry GPS
+            </button>
+        </div>
+    </div>
 
     <!-- Top Header & Live Summary -->
     <header class="max-w-5xl w-full mx-auto mb-4">
         <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
             <div>
                 <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" id="status-dot"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500" id="status-dot"></span>
                     <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Milk Log</h1>
+                    <span id="geo-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Checking GPS...</span>
                 </div>
                 <p class="text-slate-500 text-sm md:text-base mt-0.5" id="current-date">Loading date...</p>
             </div>
@@ -49,7 +83,7 @@
     </header>
 
     <!-- Main Dashboard Grid -->
-    <main class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+    <main id="dashboard-controls" class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow locked-area transition-all duration-300">
         
         <!-- Left Column: Quick Presets & Custom Input -->
         <div class="lg:col-span-7 flex flex-col gap-6">
@@ -130,7 +164,7 @@
     <!-- Firebase SDKs -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, getDoc, setDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         // ==========================================
         // PASTE YOUR FIREBASE CONFIG OBJECT BELOW
@@ -145,9 +179,16 @@
 };
         // ==========================================
 
+        const MAX_RADIUS_METERS = 150;
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const entriesRef = collection(db, "milk_deliveries");
+        const homeDocRef = doc(db, "settings", "home_geofence");
+
+        let homeCoords = null;
+        let currentCoords = null;
+        let isUnlocked = false;
+        let latestDocs = [];
 
         let pricePerLiter = parseFloat(localStorage.getItem("milk_rate")) || 64;
         document.getElementById("rate-display").textContent = pricePerLiter;
@@ -165,21 +206,154 @@
             const toast = document.getElementById("toast");
             toast.textContent = msg;
             toast.classList.remove("opacity-0");
-            setTimeout(() => toast.classList.add("opacity-0"), 2200);
+            setTimeout(() => toast.classList.add("opacity-0"), 2400);
         }
 
-        window.logMilk = async function(liters, note = "") {
+        function getDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const phi1 = lat1 * Math.PI / 180;
+            const phi2 = lat2 * Math.PI / 180;
+            const dPhi = (lat2 - lat1) * Math.PI / 180;
+            const dLambda = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dPhi / 2) ** 2 + Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function getGPS() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error("Geolocation not supported by this browser."));
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                    err => reject(err),
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+                );
+            });
+        }
+
+        function setLockState(unlocked, badgeText, title = "", desc = "", showSetup = false) {
+            isUnlocked = unlocked;
+            const banner = document.getElementById("location-banner");
+            const setupCard = document.getElementById("setup-card");
+            const lockedCard = document.getElementById("locked-card");
+            const controls = document.getElementById("dashboard-controls");
+            const badge = document.getElementById("geo-badge");
+            const dot = document.getElementById("status-dot");
+
+            badge.textContent = badgeText;
+
+            if (showSetup) {
+                banner.classList.remove("hidden");
+                setupCard.classList.remove("hidden");
+                lockedCard.classList.add("hidden");
+                controls.classList.add("locked-area");
+                badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700";
+                dot.className = "w-3 h-3 rounded-full bg-indigo-500";
+                return;
+            }
+
+            setupCard.classList.add("hidden");
+
+            if (unlocked) {
+                banner.classList.add("hidden");
+                lockedCard.classList.add("hidden");
+                controls.classList.remove("locked-area");
+                badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700";
+                dot.className = "w-3 h-3 rounded-full bg-emerald-500 animate-pulse";
+            } else {
+                banner.classList.remove("hidden");
+                lockedCard.classList.remove("hidden");
+                controls.classList.add("locked-area");
+                document.getElementById("lock-title").textContent = title;
+                document.getElementById("lock-desc").textContent = desc;
+                badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700";
+                dot.className = "w-3 h-3 rounded-full bg-rose-500";
+            }
+        }
+
+        window.saveHomeLocation = async function() {
+            const btn = document.getElementById("set-home-btn");
+            btn.disabled = true;
+            btn.textContent = "Getting GPS...";
             try {
+                const coords = await getGPS();
+                await setDoc(homeDocRef, {
+                    lat: coords.lat,
+                    lng: coords.lng,
+                    createdAt: serverTimestamp()
+                });
+                homeCoords = coords;
+                currentCoords = coords;
+                setLockState(true, "At Home (Verified)");
+                showToast("Home location saved permanently!");
+            } catch (err) {
+                console.error(err);
+                alert("Could not save home location: " + err.message);
+                btn.disabled = false;
+                btn.textContent = "Set This Location as Home";
+            }
+        };
+
+        window.verifyLocation = async function() {
+            try {
+                const snap = await getDoc(homeDocRef);
+                if (!snap.exists()) {
+                    setLockState(false, "Setup Needed", "", "", true);
+                    return;
+                }
+                homeCoords = snap.data();
+                currentCoords = await getGPS();
+                const dist = Math.round(getDistanceMeters(homeCoords.lat, homeCoords.lng, currentCoords.lat, currentCoords.lng));
+
+                if (dist <= MAX_RADIUS_METERS) {
+                    setLockState(true, `At Home (${dist}m)`);
+                } else {
+                    setLockState(
+                        false,
+                        `Away (${dist}m)`,
+                        "Outside Home Geofence",
+                        `You are ${dist} meters away from home. Logging is disabled outside a ${MAX_RADIUS_METERS}m radius.`
+                    );
+                }
+            } catch (err) {
+                console.error(err);
+                setLockState(
+                    false,
+                    "GPS Required",
+                    "Location Access Needed",
+                    "Please allow location permission in browser settings so the tablet can verify it is at home."
+                );
+            }
+        };
+
+        verifyLocation();
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) verifyLocation();
+        });
+
+        window.logMilk = async function(liters, note = "") {
+            if (!isUnlocked || !currentCoords) {
+                showToast("Locked: Must be at home to log.");
+                return;
+            }
+            try {
+                const freshCoords = await getGPS();
+                currentCoords = freshCoords;
                 await addDoc(entriesRef, {
                     liters: parseFloat(liters),
                     note: note,
+                    lat: freshCoords.lat,
+                    lng: freshCoords.lng,
                     timestamp: serverTimestamp(),
                     clientDate: new Date().toISOString()
                 });
                 showToast(`Logged ${liters} L`);
             } catch (err) {
                 console.error(err);
-                showToast("Error saving entry. Check Firebase config.");
+                showToast("Blocked: Outside home range or GPS error.");
+                verifyLocation();
             }
         };
 
@@ -199,95 +373,5 @@
         };
 
         window.deleteEntry = async function(id) {
-            if (!confirm("Delete this entry?")) return;
-            try {
-                await deleteDoc(doc(db, "milk_deliveries", id));
-                showToast("Entry deleted");
-            } catch (err) {
-                console.error(err);
-                showToast("Error deleting entry");
-            }
-        };
-
-        window.editRate = function() {
-            const newRate = prompt("Enter milk price per Liter (₹):", pricePerLiter);
-            if (newRate !== null && !isNaN(parseFloat(newRate))) {
-                pricePerLiter = parseFloat(newRate);
-                localStorage.setItem("milk_rate", pricePerLiter);
-                document.getElementById("rate-display").textContent = pricePerLiter;
-                renderDashboard(latestDocs);
-            }
-        };
-
-        let latestDocs = [];
-
-        function renderDashboard(docs) {
-            const now = new Date();
-            const todayStr = now.toDateString();
-            const currentMonth = now.getMonth();
-            const currentYear = now.getFullYear();
-
-            let todaySum = 0;
-            let monthSum = 0;
-
-            docs.forEach(item => {
-                const d = item.timestamp ? item.timestamp.toDate() : new Date(item.clientDate);
-                if (d.toDateString() === todayStr) {
-                    todaySum += item.liters;
-                }
-                if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
-                    monthSum += item.liters;
-                }
-            });
-
-            document.getElementById("today-total").textContent = `${todaySum.toFixed(2)} L`;
-            document.getElementById("month-total").textContent = `${monthSum.toFixed(2)} L`;
-            document.getElementById("month-bill").textContent = `₹${Math.round(monthSum * pricePerLiter)}`;
-
-            const recentFive = docs.slice(0, 5);
-            const listEl = document.getElementById("recent-list");
-
-            if (recentFive.length === 0) {
-                listEl.innerHTML = `<div class="text-center text-slate-400 py-12">No deliveries recorded yet.</div>`;
-                return;
-            }
-
-            listEl.innerHTML = recentFive.map(item => {
-                const d = item.timestamp ? item.timestamp.toDate() : new Date(item.clientDate);
-                const dateLabel = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-                const timeLabel = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-                const isZero = item.liters === 0;
-
-                return `
-                    <div class="flex items-center justify-between p-3.5 rounded-xl border ${isZero ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200'}">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-lg font-extrabold ${isZero ? 'text-amber-700' : 'text-slate-900'}">${item.liters} L</span>
-                                ${item.note ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">${item.note}</span>` : ''}
-                            </div>
-                            <span class="text-xs text-slate-400 font-medium">${dateLabel} at ${timeLabel}</span>
-                        </div>
-                        <button onclick="deleteEntry('${item.id}')" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg transition-colors" title="Delete">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                        </button>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        const q = query(entriesRef, orderBy("timestamp", "desc"));
-        onSnapshot(q, (snapshot) => {
-            document.getElementById("sync-status").textContent = "Live Synced";
-            document.getElementById("status-dot").classList.replace("bg-amber-500", "bg-emerald-500");
-            latestDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-            renderDashboard(latestDocs);
-        }, (error) => {
-            console.error("Firestore error:", error);
-            document.getElementById("sync-status").textContent = "Offline / Config Needed";
-            document.getElementById("status-dot").classList.replace("bg-emerald-500", "bg-amber-500");
-        });
-    </script>
-</body>
-</html>
+            if (!isUnlocked) {
+                showToast("Locked: Must be at home to 
