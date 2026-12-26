@@ -25,9 +25,7 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col justify-between p-4 md:p-6">
 
-    <!-- Location Setup / Lock Banner -->
     <div id="location-banner" class="max-w-5xl w-full mx-auto mb-4 hidden">
-        <!-- Setup Card (Shown only once before home is saved) -->
         <div id="setup-card" class="hidden bg-indigo-600 text-white p-5 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
                 <h2 class="text-lg font-bold">First-Time Setup: Set Home Location</h2>
@@ -38,7 +36,6 @@
             </button>
         </div>
 
-        <!-- Out-of-Range / GPS Error Card -->
         <div id="locked-card" class="hidden bg-rose-50 border border-rose-200 text-rose-900 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg shrink-0">!</div>
@@ -53,7 +50,6 @@
         </div>
     </div>
 
-    <!-- Top Header & Live Summary -->
     <header class="max-w-5xl w-full mx-auto mb-4">
         <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
             <div>
@@ -82,13 +78,8 @@
         </div>
     </header>
 
-    <!-- Main Dashboard Grid -->
     <main id="dashboard-controls" class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow locked-area transition-all duration-300">
-        
-        <!-- Left Column: Quick Presets & Custom Input -->
         <div class="lg:col-span-7 flex flex-col gap-6">
-            
-            <!-- Frequently Used Presets -->
             <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Frequently Used (Tap to Log)</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
@@ -124,7 +115,6 @@
                 </div>
             </section>
 
-            <!-- Custom Input -->
             <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Custom Quantity</h2>
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -141,7 +131,6 @@
             </section>
         </div>
 
-        <!-- Right Column: 5 Recent Entries -->
         <div class="lg:col-span-5">
             <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col">
                 <div class="flex items-center justify-between mb-4">
@@ -156,28 +145,22 @@
         </div>
     </main>
 
-    <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm opacity-0 pointer-events-none transition-opacity duration-300 z-50">
         Saved!
     </div>
 
-    <!-- Firebase SDKs -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, collection, addDoc, deleteDoc, doc, getDoc, setDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // ==========================================
-        // PASTE YOUR FIREBASE CONFIG OBJECT BELOW
-        // ==========================================
         const firebaseConfig = {
-  apiKey: "AIzaSyD2ThJDI18t1bI_ekEIxOCOeChTFUkRsOo",
-  authDomain: "milktracker-559a8.firebaseapp.com",
-  projectId: "milktracker-559a8",
-  storageBucket: "milktracker-559a8.firebasestorage.app",
-  messagingSenderId: "229556741786",
-  appId: "1:229556741786:web:098aa744ca3f16ef692123"
-};
-        // ==========================================
+            apiKey: "AIzaSyD2ThJDI18t1bI_ekEIxOCOeChTFUkRsOo",
+            authDomain: "milktracker-559a8.firebaseapp.com",
+            projectId: "milktracker-559a8",
+            storageBucket: "milktracker-559a8.firebasestorage.app",
+            messagingSenderId: "229556741786",
+            appId: "1:229556741786:web:098aa744ca3f16ef692123"
+        };
 
         const MAX_RADIUS_METERS = 150;
         const app = initializeApp(firebaseConfig);
@@ -227,8 +210,14 @@
                 }
                 navigator.geolocation.getCurrentPosition(
                     pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-                    err => reject(err),
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+                    () => {
+                        navigator.geolocation.getCurrentPosition(
+                            pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                            err => reject(err),
+                            { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+                        );
+                    },
+                    { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
                 );
             });
         }
@@ -289,7 +278,6 @@
                 setLockState(true, "At Home (Verified)");
                 showToast("Home location saved permanently!");
             } catch (err) {
-                console.error(err);
                 alert("Could not save home location: " + err.message);
                 btn.disabled = false;
                 btn.textContent = "Set This Location as Home";
@@ -297,12 +285,25 @@
         };
 
         window.verifyLocation = async function() {
+            let snap;
             try {
-                const snap = await getDoc(homeDocRef);
-                if (!snap.exists()) {
-                    setLockState(false, "Setup Needed", "", "", true);
-                    return;
-                }
+                snap = await getDoc(homeDocRef);
+            } catch (dbErr) {
+                setLockState(
+                    false,
+                    "DB Error",
+                    "Firestore Permission Error",
+                    "Check that Firestore Rules are published: " + dbErr.message
+                );
+                return;
+            }
+
+            if (!snap.exists()) {
+                setLockState(false, "Setup Needed", "", "", true);
+                return;
+            }
+
+            try {
                 homeCoords = snap.data();
                 currentCoords = await getGPS();
                 const dist = Math.round(getDistanceMeters(homeCoords.lat, homeCoords.lng, currentCoords.lat, currentCoords.lng));
@@ -317,13 +318,12 @@
                         `You are ${dist} meters away from home. Logging is disabled outside a ${MAX_RADIUS_METERS}m radius.`
                     );
                 }
-            } catch (err) {
-                console.error(err);
+            } catch (gpsErr) {
                 setLockState(
                     false,
                     "GPS Required",
                     "Location Access Needed",
-                    "Please allow location permission in browser settings so the tablet can verify it is at home."
+                    "Allow location permission in browser settings (must be opened over HTTPS, not file://)."
                 );
             }
         };
@@ -351,8 +351,7 @@
                 });
                 showToast(`Logged ${liters} L`);
             } catch (err) {
-                console.error(err);
-                showToast("Blocked: Outside home range or GPS error.");
+                showToast("Blocked: Outside home range or Firestore rule rejected.");
                 verifyLocation();
             }
         };
@@ -374,4 +373,92 @@
 
         window.deleteEntry = async function(id) {
             if (!isUnlocked) {
-                showToast("Locked: Must be at home to 
+                showToast("Locked: Must be at home to delete.");
+                return;
+            }
+            if (!confirm("Delete this entry?")) return;
+            try {
+                await deleteDoc(doc(db, "milk_deliveries", id));
+                showToast("Entry deleted");
+            } catch (err) {
+                showToast("Error deleting entry");
+            }
+        };
+
+        window.editRate = function() {
+            const newRate = prompt("Enter milk price per Liter (₹):", pricePerLiter);
+            if (newRate !== null && !isNaN(parseFloat(newRate))) {
+                pricePerLiter = parseFloat(newRate);
+                localStorage.setItem("milk_rate", pricePerLiter);
+                document.getElementById("rate-display").textContent = pricePerLiter;
+                renderDashboard(latestDocs);
+            }
+        };
+
+        function renderDashboard(docs) {
+            const now = new Date();
+            const todayStr = now.toDateString();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            let todaySum = 0;
+            let monthSum = 0;
+
+            docs.forEach(item => {
+                const d = item.timestamp ? item.timestamp.toDate() : new Date(item.clientDate);
+                if (d.toDateString() === todayStr) {
+                    todaySum += item.liters;
+                }
+                if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+                    monthSum += item.liters;
+                }
+            });
+
+            document.getElementById("today-total").textContent = `${todaySum.toFixed(2)} L`;
+            document.getElementById("month-total").textContent = `${monthSum.toFixed(2)} L`;
+            document.getElementById("month-bill").textContent = `₹${Math.round(monthSum * pricePerLiter)}`;
+
+            const recentFive = docs.slice(0, 5);
+            const listEl = document.getElementById("recent-list");
+
+            if (recentFive.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-slate-400 py-12">No deliveries recorded yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = recentFive.map(item => {
+                const d = item.timestamp ? item.timestamp.toDate() : new Date(item.clientDate);
+                const dateLabel = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                const timeLabel = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                const isZero = item.liters === 0;
+
+                return `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border ${isZero ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200'}">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg font-extrabold ${isZero ? 'text-amber-700' : 'text-slate-900'}">${item.liters} L</span>
+                                ${item.note ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">${item.note}</span>` : ''}
+                            </div>
+                            <span class="text-xs text-slate-400 font-medium">${dateLabel} at ${timeLabel}</span>
+                        </div>
+                        <button onclick="deleteEntry('${item.id}')" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg transition-colors" title="Delete">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        const q = query(entriesRef, orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            document.getElementById("sync-status").textContent = "Live Synced";
+            latestDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderDashboard(latestDocs);
+        }, (error) => {
+            document.getElementById("sync-status").textContent = "Sync Error: " + error.code;
+        });
+    </script>
+</body>
+</html>
