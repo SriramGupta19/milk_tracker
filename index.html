@@ -14,7 +14,7 @@
             -webkit-tap-highlight-color: transparent;
         }
         .tap-btn:active:not(:disabled) {
-            transform: scale(0.96);
+            transform: scale(0.97);
         }
         .locked-area {
             opacity: 0.45;
@@ -23,129 +23,131 @@
         }
     </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col justify-between p-4 md:p-6">
+<body class="text-slate-800 min-h-screen w-full flex flex-col justify-between p-3 sm:p-5 lg:p-6 gap-4">
 
-    <div id="location-banner" class="max-w-5xl w-full mx-auto mb-4 hidden">
-        <div id="setup-card" class="hidden bg-indigo-600 text-white p-5 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div id="location-banner" class="w-full hidden">
+        <div id="setup-card" class="hidden bg-indigo-600 text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-                <h2 class="text-lg font-bold">First-Time Setup: Set Home Location</h2>
-                <p class="text-indigo-100 text-sm mt-0.5">Save this spot in the database so milk entries can only be logged from home.</p>
+                <h2 class="text-base sm:text-lg font-bold">First-Time Setup: Set Home Location</h2>
+                <p class="text-indigo-100 text-xs sm:text-sm mt-0.5">Save this spot in the database so milk entries can only be logged from home.</p>
             </div>
-            <button onclick="saveHomeLocation()" id="set-home-btn" class="tap-btn bg-white text-indigo-700 font-extrabold px-6 py-3 rounded-xl shadow-sm whitespace-nowrap">
+            <button onclick="saveHomeLocation()" id="set-home-btn" class="tap-btn w-full sm:w-auto bg-white text-indigo-700 font-extrabold px-6 py-3 rounded-xl shadow-sm whitespace-nowrap">
                 Set This Location as Home
             </button>
         </div>
 
         <div id="locked-card" class="hidden bg-rose-50 border border-rose-200 text-rose-900 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 w-full sm:w-auto">
                 <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg shrink-0">!</div>
                 <div>
                     <h2 class="font-bold text-sm md:text-base" id="lock-title">Location Locked</h2>
                     <p class="text-xs md:text-sm text-rose-700" id="lock-desc">Verifying your distance from home...</p>
                 </div>
             </div>
-            <button onclick="verifyLocation()" class="tap-btn bg-rose-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap">
+            <button onclick="verifyLocation()" class="tap-btn w-full sm:w-auto bg-rose-600 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl whitespace-nowrap">
                 Retry GPS
             </button>
         </div>
     </div>
 
-    <header class="max-w-5xl w-full mx-auto mb-4">
-        <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <div>
-                <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full bg-amber-500" id="status-dot"></span>
-                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Milk Log</h1>
-                    <span id="geo-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Checking GPS...</span>
+    <header class="w-full">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 lg:px-7 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex items-center justify-between md:block">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0" id="status-dot"></span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Milk Log</h1>
+                        <span id="geo-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Checking GPS...</span>
+                    </div>
+                    <p class="text-slate-500 text-xs sm:text-sm md:text-base mt-0.5" id="current-date">Loading date...</p>
                 </div>
-                <p class="text-slate-500 text-sm md:text-base mt-0.5" id="current-date">Loading date...</p>
             </div>
 
-            <div class="flex items-center gap-3 md:gap-6">
-                <div class="bg-sky-50 border border-sky-100 px-4 py-2.5 rounded-xl text-center">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-sky-600">Today</span>
-                    <span class="text-xl md:text-2xl font-extrabold text-sky-950" id="today-total">0.00 L</span>
+            <div class="grid grid-cols-3 md:flex items-center gap-2.5 sm:gap-4 lg:gap-6">
+                <div class="bg-sky-50 border border-sky-100 px-3 sm:px-5 py-2.5 rounded-xl text-center md:min-w-[125px]">
+                    <span class="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-sky-600">Today</span>
+                    <span class="text-lg sm:text-2xl font-extrabold text-sky-950" id="today-total">0.00 L</span>
                 </div>
-                <div class="bg-indigo-50 border border-indigo-100 px-4 py-2.5 rounded-xl text-center">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-indigo-600" id="month-label">This Month</span>
-                    <span class="text-xl md:text-2xl font-extrabold text-indigo-950" id="month-total">0.00 L</span>
+                <div class="bg-indigo-50 border border-indigo-100 px-3 sm:px-5 py-2.5 rounded-xl text-center md:min-w-[135px]">
+                    <span class="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-indigo-600 truncate" id="month-label">This Month</span>
+                    <span class="text-lg sm:text-2xl font-extrabold text-indigo-950" id="month-total">0.00 L</span>
                 </div>
-                <div class="bg-emerald-50 border border-emerald-100 px-4 py-2.5 rounded-xl text-center cursor-pointer" onclick="editRate()" title="Tap to change rate">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-emerald-600">Est. Bill (₹<span id="rate-display">64</span>/L)</span>
-                    <span class="text-xl md:text-2xl font-extrabold text-emerald-950" id="month-bill">₹0</span>
+                <div class="bg-emerald-50 border border-emerald-100 px-3 sm:px-5 py-2.5 rounded-xl text-center cursor-pointer md:min-w-[145px]" onclick="editRate()" title="Tap to change rate">
+                    <span class="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-emerald-600 truncate">Bill (₹<span id="rate-display">64</span>/L)</span>
+                    <span class="text-lg sm:text-2xl font-extrabold text-emerald-950" id="month-bill">₹0</span>
                 </div>
             </div>
         </div>
     </header>
 
-    <main id="dashboard-controls" class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow locked-area transition-all duration-300">
-        <div class="lg:col-span-7 flex flex-col gap-6">
-            <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Frequently Used (Tap to Log)</h2>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                    <button onclick="logMilk(0.5, 'Regular Packet')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
-                        <span class="text-2xl md:text-3xl font-extrabold">500 ml</span>
-                        <span class="text-xs text-sky-100 mt-1 font-medium">0.5 Liters</span>
+    <main id="dashboard-controls" class="w-full grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 flex-grow locked-area transition-all duration-300">
+        <div class="md:col-span-7 xl:col-span-8 flex flex-col gap-4 sm:gap-6">
+            <section class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex-grow flex flex-col">
+                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400 mb-3 sm:mb-4">Frequently Used (Tap to Log)</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 flex-grow">
+                    <button onclick="logMilk(0.5, 'Regular Packet')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center min-h-[104px]">
+                        <span class="text-2xl sm:text-3xl lg:text-4xl font-extrabold">500 ml</span>
+                        <span class="text-xs sm:text-sm text-sky-100 mt-1 font-medium">0.5 Liters</span>
                     </button>
 
-                    <button onclick="logMilk(1.0, 'Regular')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
-                        <span class="text-2xl md:text-3xl font-extrabold">1 Liter</span>
-                        <span class="text-xs text-sky-100 mt-1 font-medium">Standard</span>
+                    <button onclick="logMilk(1.0, 'Regular')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center min-h-[104px]">
+                        <span class="text-2xl sm:text-3xl lg:text-4xl font-extrabold">1 Liter</span>
+                        <span class="text-xs sm:text-sm text-sky-100 mt-1 font-medium">Standard</span>
                     </button>
 
-                    <button onclick="logMilk(1.5, 'Regular + Extra')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
-                        <span class="text-2xl md:text-3xl font-extrabold">1.5 Liters</span>
-                        <span class="text-xs text-sky-100 mt-1 font-medium">1500 ml</span>
+                    <button onclick="logMilk(1.5, 'Regular + Extra')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center min-h-[104px]">
+                        <span class="text-2xl sm:text-3xl lg:text-4xl font-extrabold">1.5 Liters</span>
+                        <span class="text-xs sm:text-sm text-sky-100 mt-1 font-medium">1500 ml</span>
                     </button>
 
-                    <button onclick="logMilk(2.0, 'Double')" class="tap-btn transition-all bg-indigo-600 hover:bg-indigo-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
-                        <span class="text-2xl md:text-3xl font-extrabold">2 Liters</span>
-                        <span class="text-xs text-indigo-100 mt-1 font-medium">2000 ml</span>
+                    <button onclick="logMilk(2.0, 'Double')" class="tap-btn transition-all bg-indigo-600 hover:bg-indigo-700 text-white p-4 sm:p-6 rounded-2xl shadow-sm flex flex-col items-center justify-center min-h-[104px]">
+                        <span class="text-2xl sm:text-3xl lg:text-4xl font-extrabold">2 Liters</span>
+                        <span class="text-xs sm:text-sm text-indigo-100 mt-1 font-medium">2000 ml</span>
                     </button>
 
-                    <button onclick="logMilk(0.25, 'Small')" class="tap-btn transition-all bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 p-5 rounded-2xl flex flex-col items-center justify-center">
-                        <span class="text-2xl md:text-3xl font-extrabold">250 ml</span>
-                        <span class="text-xs text-slate-500 mt-1 font-medium">0.25 Liters</span>
+                    <button onclick="logMilk(0.25, 'Small')" class="tap-btn transition-all bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center min-h-[104px]">
+                        <span class="text-2xl sm:text-3xl lg:text-4xl font-extrabold">250 ml</span>
+                        <span class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">0.25 Liters</span>
                     </button>
 
-                    <button onclick="logMilk(0, 'No Delivery / Skip')" class="tap-btn transition-all bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 p-5 rounded-2xl flex flex-col items-center justify-center">
-                        <span class="text-xl md:text-2xl font-extrabold">0 L</span>
-                        <span class="text-xs text-amber-600 mt-1 font-medium">Skipped Today</span>
+                    <button onclick="logMilk(0, 'No Delivery / Skip')" class="tap-btn transition-all bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center min-h-[104px]">
+                        <span class="text-2xl sm:text-3xl lg:text-4xl font-extrabold">0 L</span>
+                        <span class="text-xs sm:text-sm text-amber-600 mt-1 font-medium">Skipped Today</span>
                     </button>
                 </div>
             </section>
 
-            <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Custom Quantity</h2>
+            <section class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400 mb-3 sm:mb-4">Custom Quantity</h2>
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                    <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
-                        <button onclick="adjustCustom(-0.25)" class="tap-btn w-12 h-12 rounded-lg bg-white shadow-sm text-2xl font-bold text-slate-700 flex items-center justify-center">-</button>
-                        <input type="number" id="custom-qty" value="1.25" step="0.05" min="0" class="w-24 text-center bg-transparent text-2xl font-extrabold text-slate-900 focus:outline-none">
-                        <button onclick="adjustCustom(0.25)" class="tap-btn w-12 h-12 rounded-lg bg-white shadow-sm text-2xl font-bold text-slate-700 flex items-center justify-center">+</button>
+                    <div class="flex items-center justify-between sm:justify-start bg-slate-100 rounded-xl p-1.5 border border-slate-200">
+                        <button onclick="adjustCustom(-0.25)" class="tap-btn w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-white shadow-sm text-2xl font-bold text-slate-700 flex items-center justify-center shrink-0">-</button>
+                        <input type="number" id="custom-qty" value="1.25" step="0.05" min="0" class="w-full sm:w-28 text-center bg-transparent text-2xl sm:text-3xl font-extrabold text-slate-900 focus:outline-none">
+                        <button onclick="adjustCustom(0.25)" class="tap-btn w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-white shadow-sm text-2xl font-bold text-slate-700 flex items-center justify-center shrink-0">+</button>
                     </div>
-                    <input type="text" id="custom-note" placeholder="Optional note (e.g. Evening)" class="flex-grow bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-base focus:outline-none focus:border-sky-500">
-                    <button onclick="logCustom()" class="tap-btn bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-4 rounded-xl text-base shadow-sm">
+                    <input type="text" id="custom-note" placeholder="Optional note (e.g. Evening)" class="flex-grow bg-slate-50 border border-slate-200 rounded-xl px-4 py-4 text-base sm:text-lg focus:outline-none focus:border-sky-500">
+                    <button onclick="logCustom()" class="tap-btn bg-slate-900 hover:bg-slate-800 text-white font-bold px-7 py-4 rounded-xl text-base sm:text-lg shadow-sm whitespace-nowrap">
                         Add Entry
                     </button>
                 </div>
             </section>
         </div>
 
-        <div class="lg:col-span-5">
-            <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">5 Recent Deliveries</h2>
+        <div class="md:col-span-5 xl:col-span-4">
+            <section class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col">
+                <div class="flex items-center justify-between mb-3 sm:mb-4">
+                    <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400">5 Recent Deliveries</h2>
                     <span class="text-xs font-medium text-slate-400" id="sync-status">Connecting...</span>
                 </div>
 
-                <div id="recent-list" class="flex flex-col gap-3 flex-grow">
+                <div id="recent-list" class="flex flex-col gap-3 flex-grow justify-start">
                     <div class="text-center text-slate-400 py-12">Loading entries...</div>
                 </div>
             </section>
         </div>
     </main>
 
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm sm:text-base opacity-0 pointer-events-none transition-opacity duration-300 z-50">
         Saved!
     </div>
 
@@ -239,7 +241,7 @@
                 lockedCard.classList.add("hidden");
                 controls.classList.add("locked-area");
                 badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700";
-                dot.className = "w-3 h-3 rounded-full bg-indigo-500";
+                dot.className = "w-3 h-3 rounded-full bg-indigo-500 shrink-0";
                 return;
             }
 
@@ -250,7 +252,7 @@
                 lockedCard.classList.add("hidden");
                 controls.classList.remove("locked-area");
                 badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700";
-                dot.className = "w-3 h-3 rounded-full bg-emerald-500 animate-pulse";
+                dot.className = "w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0";
             } else {
                 banner.classList.remove("hidden");
                 lockedCard.classList.remove("hidden");
@@ -258,7 +260,7 @@
                 document.getElementById("lock-title").textContent = title;
                 document.getElementById("lock-desc").textContent = desc;
                 badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700";
-                dot.className = "w-3 h-3 rounded-full bg-rose-500";
+                dot.className = "w-3 h-3 rounded-full bg-rose-500 shrink-0";
             }
         }
 
@@ -433,15 +435,15 @@
                 const isZero = item.liters === 0;
 
                 return `
-                    <div class="flex items-center justify-between p-3.5 rounded-xl border ${isZero ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200'}">
+                    <div class="flex items-center justify-between p-3.5 sm:p-4 rounded-xl border ${isZero ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200'}">
                         <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-lg font-extrabold ${isZero ? 'text-amber-700' : 'text-slate-900'}">${item.liters} L</span>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-lg sm:text-xl font-extrabold ${isZero ? 'text-amber-700' : 'text-slate-900'}">${item.liters} L</span>
                                 ${item.note ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">${item.note}</span>` : ''}
                             </div>
                             <span class="text-xs text-slate-400 font-medium">${dateLabel} at ${timeLabel}</span>
                         </div>
-                        <button onclick="deleteEntry('${item.id}')" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg transition-colors" title="Delete">
+                        <button onclick="deleteEntry('${item.id}')" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg transition-colors shrink-0" title="Delete">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                             </svg>
