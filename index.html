@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Home Milk Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tap-btn:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between p-4 md:p-6">
+
+    <!-- Top Header & Live Summary -->
+    <header class="max-w-5xl w-full mx-auto mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" id="status-dot"></span>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Milk Log</h1>
+                </div>
+                <p class="text-slate-500 text-sm md:text-base mt-0.5" id="current-date">Loading date...</p>
+            </div>
+
+            <div class="flex items-center gap-3 md:gap-6">
+                <div class="bg-sky-50 border border-sky-100 px-4 py-2.5 rounded-xl text-center">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-sky-600">Today</span>
+                    <span class="text-xl md:text-2xl font-extrabold text-sky-950" id="today-total">0.00 L</span>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-100 px-4 py-2.5 rounded-xl text-center">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-indigo-600" id="month-label">This Month</span>
+                    <span class="text-xl md:text-2xl font-extrabold text-indigo-950" id="month-total">0.00 L</span>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-100 px-4 py-2.5 rounded-xl text-center cursor-pointer" onclick="editRate()" title="Tap to change rate">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-emerald-600">Est. Bill (₹<span id="rate-display">64</span>/L)</span>
+                    <span class="text-xl md:text-2xl font-extrabold text-emerald-950" id="month-bill">₹0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- Left Column: Quick Presets & Custom Input -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Frequently Used Presets -->
+            <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Frequently Used (Tap to Log)</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                    <button onclick="logMilk(0.5, 'Regular Packet')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold">500 ml</span>
+                        <span class="text-xs text-sky-100 mt-1 font-medium">0.5 Liters</span>
+                    </button>
+
+                    <button onclick="logMilk(1.0, 'Regular')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold">1 Liter</span>
+                        <span class="text-xs text-sky-100 mt-1 font-medium">Standard</span>
+                    </button>
+
+                    <button onclick="logMilk(1.5, 'Regular + Extra')" class="tap-btn transition-all bg-sky-600 hover:bg-sky-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold">1.5 Liters</span>
+                        <span class="text-xs text-sky-100 mt-1 font-medium">1500 ml</span>
+                    </button>
+
+                    <button onclick="logMilk(2.0, 'Double')" class="tap-btn transition-all bg-indigo-600 hover:bg-indigo-700 text-white p-5 rounded-2xl shadow-sm flex flex-col items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold">2 Liters</span>
+                        <span class="text-xs text-indigo-100 mt-1 font-medium">2000 ml</span>
+                    </button>
+
+                    <button onclick="logMilk(0.25, 'Small')" class="tap-btn transition-all bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 p-5 rounded-2xl flex flex-col items-center justify-center">
+                        <span class="text-2xl md:text-3xl font-extrabold">250 ml</span>
+                        <span class="text-xs text-slate-500 mt-1 font-medium">0.25 Liters</span>
+                    </button>
+
+                    <button onclick="logMilk(0, 'No Delivery / Skip')" class="tap-btn transition-all bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 p-5 rounded-2xl flex flex-col items-center justify-center">
+                        <span class="text-xl md:text-2xl font-extrabold">0 L</span>
+                        <span class="text-xs text-amber-600 mt-1 font-medium">Skipped Today</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Custom Input -->
+            <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Custom Quantity</h2>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                        <button onclick="adjustCustom(-0.25)" class="tap-btn w-12 h-12 rounded-lg bg-white shadow-sm text-2xl font-bold text-slate-700 flex items-center justify-center">-</button>
+                        <input type="number" id="custom-qty" value="1.25" step="0.05" min="0" class="w-24 text-center bg-transparent text-2xl font-extrabold text-slate-900 focus:outline-none">
+                        <button onclick="adjustCustom(0.25)" class="tap-btn w-12 h-12 rounded-lg bg-white shadow-sm text-2xl font-bold text-slate-700 flex items-center justify-center">+</button>
+                    </div>
+                    <input type="text" id="custom-note" placeholder="Optional note (e.g. Evening)" class="flex-grow bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-base focus:outline-none focus:border-sky-500">
+                    <button onclick="logCustom()" class="tap-btn bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-4 rounded-xl text-base shadow-sm">
+                        Add Entry
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Column: 5 Recent Entries -->
+        <div class="lg:col-span-5">
+            <section class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">5 Recent Deliveries</h2>
+                    <span class="text-xs font-medium text-slate-400" id="sync-status">Connecting...</span>
+                </div>
+
+                <div id="recent-list" class="flex flex-col gap-3 flex-grow">
+                    <div class="text-center text-slate-400 py-12">Loading entries...</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Saved!
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // ==========================================
+        // PASTE YOUR FIREBASE CONFIG OBJECT BELOW
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        // ==========================================
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const entriesRef = collection(db, "milk_deliveries");
+
+        let pricePerLiter = parseFloat(localStorage.getItem("milk_rate")) || 64;
+        document.getElementById("rate-display").textContent = pricePerLiter;
+
+        function updateClock() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById("current-date").textContent = now.toLocaleDateString('en-IN', options);
+            document.getElementById("month-label").textContent = now.toLocaleDateString('en-IN', { month: 'long' });
+        }
+        updateClock();
+        setInterval(updateClock, 60000);
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.classList.remove("opacity-0");
+            setTimeout(() => toast.classList.add("opacity-0"), 2200);
+        }
+
+        window.logMilk = async function(liters, note = "") {
+            try {
+                await addDoc(entriesRef, {
+                    liters: parseFloat(liters),
+                    note: note,
+                    timestamp: serverTimestamp(),
+                    clientDate: new Date().toISOString()
+                });
+                showToast(`Logged ${liters} L`);
+            } catch (err) {
+                console.error(err);
+                showToast("Error saving entry. Check Firebase config.");
+            }
+        };
+
+        window.adjustCustom = function(delta) {
+            const input = document.getElementById("custom-qty");
+            let val = parseFloat(input.value) || 0;
+            val = Math.max(0, Math.round((val + delta) * 100) / 100);
+            input.value = val;
+        };
+
+        window.logCustom = function() {
+            const qty = parseFloat(document.getElementById("custom-qty").value);
+            const note = document.getElementById("custom-note").value.trim() || "Custom";
+            if (isNaN(qty) || qty < 0) return;
+            window.logMilk(qty, note);
+            document.getElementById("custom-note").value = "";
+        };
+
+        window.deleteEntry = async function(id) {
+            if (!confirm("Delete this entry?")) return;
+            try {
+                await deleteDoc(doc(db, "milk_deliveries", id));
+                showToast("Entry deleted");
+            } catch (err) {
+                console.error(err);
+                showToast("Error deleting entry");
+            }
+        };
+
+        window.editRate = function() {
+            const newRate = prompt("Enter milk price per Liter (₹):", pricePerLiter);
+            if (newRate !== null && !isNaN(parseFloat(newRate))) {
+                pricePerLiter = parseFloat(newRate);
+                localStorage.setItem("milk_rate", pricePerLiter);
+                document.getElementById("rate-display").textContent = pricePerLiter;
+                renderDashboard(latestDocs);
+            }
+        };
+
+        let latestDocs = [];
+
+        function renderDashboard(docs) {
+            const now = new Date();
+            const todayStr = now.toDateString();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+
+            let todaySum = 0;
+            let monthSum = 0;
+
+            docs.forEach(item => {
+                const d = item.timestamp ? item.timestamp.toDate() : new Date(item.clientDate);
+                if (d.toDateString() === todayStr) {
+                    todaySum += item.liters;
+                }
+                if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+                    monthSum += item.liters;
+                }
+            });
+
+            document.getElementById("today-total").textContent = `${todaySum.toFixed(2)} L`;
+            document.getElementById("month-total").textContent = `${monthSum.toFixed(2)} L`;
+            document.getElementById("month-bill").textContent = `₹${Math.round(monthSum * pricePerLiter)}`;
+
+            const recentFive = docs.slice(0, 5);
+            const listEl = document.getElementById("recent-list");
+
+            if (recentFive.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-slate-400 py-12">No deliveries recorded yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = recentFive.map(item => {
+                const d = item.timestamp ? item.timestamp.toDate() : new Date(item.clientDate);
+                const dateLabel = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                const timeLabel = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                const isZero = item.liters === 0;
+
+                return `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border ${isZero ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200'}">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg font-extrabold ${isZero ? 'text-amber-700' : 'text-slate-900'}">${item.liters} L</span>
+                                ${item.note ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">${item.note}</span>` : ''}
+                            </div>
+                            <span class="text-xs text-slate-400 font-medium">${dateLabel} at ${timeLabel}</span>
+                        </div>
+                        <button onclick="deleteEntry('${item.id}')" class="text-slate-400 hover:text-rose-600 p-2 rounded-lg transition-colors" title="Delete">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        const q = query(entriesRef, orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            document.getElementById("sync-status").textContent = "Live Synced";
+            document.getElementById("status-dot").classList.replace("bg-amber-500", "bg-emerald-500");
+            latestDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderDashboard(latestDocs);
+        }, (error) => {
+            console.error("Firestore error:", error);
+            document.getElementById("sync-status").textContent = "Offline / Config Needed";
+            document.getElementById("status-dot").classList.replace("bg-emerald-500", "bg-amber-500");
+        });
+    </script>
+</body>
+</html>
